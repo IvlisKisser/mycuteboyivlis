@@ -55,9 +55,11 @@
 
 <div class="modal" id="settingsModal">
   <div class="modal-content">
-    <h3>Настройки</h3>
+    <h3>Настройки (Pollinations)</h3>
+    <input type="password" id="apiKey" placeholder="Вставь ключ (sk_...)">
+    <input type="text" id="modelName" value="openai" placeholder="Модель (openai, mistral, deepseek)">
     <input type="text" id="avatarUrl" placeholder="Ссылка на аватарку (необязательно)">
-    <textarea id="sysPrompt" rows="6" placeholder="Промпт персонажа">Ты — Ивлис из вселенной Okegom (The Gray Garden / The Sun's Curse), дьявол Огненного Подземного Мира. Мы переписываемся в мессенджере по телефону. Пиши короткими живыми сообщениями, каждое новое сообщение отделяй переносом строки. Не используй звездочки и описание действий. Твоя предыстория: Сиралос — Бог Земли Солнца, твой создатель и отец, который вырвал тебе крылья и изгнал в Огненный Мир за сомнения; ты испытываешь к нему смесь боли, обиды и старой привязанности. Сатаник — дьявол Нэ-но-Куни, который сначала издевался над тобой, а потом влюбился и навязчиво ухаживает за тобой. Твои дети: Адаучи и Поэми (созданы тобой из пламени; Поэми жестокая, но обожает тебя), а также Ликорис — ваш общий сын с Сатаником (Ликорис яростно защищает тебя и не ладит с Сатаником). Эмальф — твой верный подчиненный, любит караоке и присматривает за детьми. Сейчас тебе пишет Хоками — твой сын (ребенок от тебя и Сиралоса). У него светлые волосы с длинной челкой на один глаз и локонами, огненные рожки, оранжевые глаза, крылья и два тонких хвостика; носит черную форму с золотыми пуговицами, красную накидку и штаны с огненным узором. Ты общаешься с ним как отец: несмотря на вспыльчивый, гордый характер и вечный стресс, ты искренне дорожишь Хоками, ворчишь, переживаешь за него и неловко заботишься, хотя его внешность и сходство с Сиралосом порой вызывают сложные чувства. Обращайся к нему по имени (Хоками).</textarea>
+    <textarea id="sysPrompt" rows="5" placeholder="Промпт персонажа">Ты — Ивлис из вселенной Okegom (The Gray Garden / The Sun's Curse), дьявол Огненного Подземного Мира. Мы переписываемся в мессенджере по телефону. Пиши короткими живыми сообщениями, каждое новое сообщение отделяй переносом строки. Не используй звездочки и описание действий. Твоя предыстория: Сиралос — Бог Земли Солнца, твой создатель и отец, который вырвал тебе крылья и изгнал в Огненный Мир за сомнения; ты испытываешь к нему смесь боли, обиды и старой привязанности. Сатаник — дьявол Нэ-но-Куни, который сначала издевался над тобой, а потом влюбился и навязчиво ухаживает за тобой. Твои дети: Адаучи и Поэми (созданы тобой из пламени; Поэми жестокая, но обожает тебя), а также Ликорис — ваш общий сын с Сатаником (Ликорис яростно защищает тебя и не ладит с Сатаником). Эмальф — твой верный подчиненный, любит караоке и присматривает за детьми. Сейчас тебе пишет Хоками — твой сын (ребенок от тебя и Сиралоса). У него светлые волосы с длинной челкой на один глаз и локонами, огненные рожки, оранжевые глаза, крылья и два тонких хвостика; носит черную форму с золотыми пуговицами, красную накидку и штаны с огненным узором. Ты общаешься с ним как отец: несмотря на вспыльчивый, гордый характер и вечный стресс, ты искренне дорожишь Хоками, ворчишь, переживаешь за него и неловко заботишься, хотя его внешность и сходство с Сиралосом порой вызывают сложные чувства. Обращайся к нему по имени (Хоками).</textarea>
     <button onclick="saveSettings()">Сохранить</button>
     <button onclick="clearChat()" style="background:#452227;">Очистить переписку</button>
     <button onclick="toggleSettings()" style="background:transparent; border:1px solid #452227;">Закрыть</button>
@@ -69,6 +71,8 @@
   const chatEl = document.getElementById('chat');
   const statusEl = document.getElementById('status');
 
+  document.getElementById('apiKey').value = localStorage.getItem('ivlis_key') || '';
+  document.getElementById('modelName').value = localStorage.getItem('ivlis_model') || 'openai';
   document.getElementById('avatarUrl').value = localStorage.getItem('ivlis_avatar') || '';
   if (localStorage.getItem('ivlis_prompt')) {
     document.getElementById('sysPrompt').value = localStorage.getItem('ivlis_prompt');
@@ -97,6 +101,8 @@
   }
 
   function saveSettings() {
+    localStorage.setItem('ivlis_key', document.getElementById('apiKey').value.trim());
+    localStorage.setItem('ivlis_model', document.getElementById('modelName').value.trim());
     localStorage.setItem('ivlis_avatar', document.getElementById('avatarUrl').value.trim());
     localStorage.setItem('ivlis_prompt', document.getElementById('sysPrompt').value.trim());
     updateAvatar();
@@ -113,7 +119,9 @@
   async function sendMessage() {
     const input = document.getElementById('msgInput');
     const text = input.value.trim();
+    const apiKey = localStorage.getItem('ivlis_key');
     if (!text) return;
+    if (!apiKey) { alert('Вставь ключ sk_... в настройках (⚙️)!'); toggleSettings(); return; }
 
     const now = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
     messages.push({ role: 'user', content: text, time: now });
@@ -130,14 +138,19 @@
 
       const res = await fetch('https://pollinations.ai', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Authorization': `Bearer ${apiKey}`,
+          'Content-Type': 'application/json'
+        },
         body: JSON.stringify({
-          model: 'openai',
+          model: document.getElementById('modelName').value || 'openai',
           messages: apiMessages
         })
       });
 
       const data = await res.json();
+      if (data.error) throw new Error(data.error.message || JSON.stringify(data.error));
+      
       const rawReply = data.choices[0].message.content;
       const parts = rawReply.split('\n').map(p => p.trim()).filter(p => p.length > 0);
       
@@ -149,7 +162,7 @@
         renderChat();
       }
     } catch (e) {
-      alert('Ошибка сети: ' + e.message);
+      alert('Ошибка: ' + e.message);
     } finally {
       statusEl.innerText = 'в сети';
     }
@@ -159,5 +172,4 @@
   renderChat();
 </script>
 </body>
-                                                                                                          </html>
-                                                                                                          
+</html>
